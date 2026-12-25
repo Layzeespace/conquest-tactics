@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="BattleMapData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/map_data.gd" id="1_map"]
+
+[resource]
+script = ExtResource("1_map")
+display_name = "Skirmish at the River Fork"
+terrain_rows = PackedStringArray("..ff....mm..", ".....f...m..", "...~~...f...", "...~~...ff..", "..........f.", ".f...~......", ".ff.........", "..........f.")
+height_rows = PackedStringArray("000000012321", "000000012210", "000000011100", "000000001100", "000000120000", "000000110000", "000000100000", "000000000000")

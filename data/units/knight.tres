@@ -9,5 +9,7 @@ max_hp = 24
 attack = 8
 defense = 4
 move = 3
+jump = 1
 min_range = 1
 max_range = 1
+accent_color = Color(0.78, 0.80, 0.88, 1)
