@@ -7,5 +7,6 @@ script = ExtResource("1_terrain")
 display_name = "Forest"
 move_cost = 2
 defense_bonus = 1
+avoid_bonus = 20
 passable = true
 color = Color(0.20, 0.50, 0.25, 1)

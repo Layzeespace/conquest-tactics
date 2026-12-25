@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/weapon_data.gd" id="1_w"]
+
+[resource]
+script = ExtResource("1_w")
+display_name = "Iron Axe"
+description = "Heavy and hard-hitting."
+max_uses = 40
+weapon_type = "Axe"
+might = 8
+hit = 75
+crit = 0
+weight = 10
+min_range = 1
+max_range = 1

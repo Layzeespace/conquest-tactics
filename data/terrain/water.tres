@@ -7,5 +7,6 @@ script = ExtResource("1_terrain")
 display_name = "Water"
 move_cost = 1
 defense_bonus = 0
+avoid_bonus = 0
 passable = false
 color = Color(0.25, 0.45, 0.80, 1)

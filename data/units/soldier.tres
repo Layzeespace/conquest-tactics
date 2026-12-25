@@ -1,15 +1,20 @@
-[gd_resource type="Resource" script_class="UnitData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="UnitData" load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/battle/unit_data.gd" id="1_unit"]
+[ext_resource type="Script" path="res://scripts/battle/item_data.gd" id="2_item"]
+[ext_resource type="Resource" path="res://data/items/iron_lance.tres" id="3_iron_lance"]
+[ext_resource type="Resource" path="res://data/items/javelin.tres" id="4_javelin"]
+[ext_resource type="Resource" path="res://data/items/potion.tres" id="5_potion"]
 
 [resource]
 script = ExtResource("1_unit")
 display_name = "Soldier"
-max_hp = 22
-attack = 7
-defense = 2
+max_hp = 24
+strength = 7
+skill = 5
+speed = 6
+luck = 4
+defense = 4
 move = 4
-jump = 1
-min_range = 1
-max_range = 1
-accent_color = Color(0.60, 0.40, 0.20, 1)
+starting_items = Array[ExtResource("2_item")]([ExtResource("3_iron_lance"), ExtResource("4_javelin"), ExtResource("5_potion")])
+accent_color = Color(0.6, 0.4, 0.2, 1)

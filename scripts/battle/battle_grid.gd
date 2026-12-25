@@ -2,6 +2,10 @@ class_name BattleGrid
 extends RefCounted
 ## The rules of a battle, kept separate from how it looks.
 ## A 2D grid where every tile also has an elevation level.
+##
+## ELEVATION RULE: units cannot climb. Two neighbouring tiles of different heights
+## are only connected through a RAMP. A ramp tile sits at the lower height, rises by one
+## level in its "up" direction, and can only be entered or left along that axis.
 
 const DIRS: Array[Vector2i] = [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]
 
@@ -9,11 +13,22 @@ const DIRS: Array[Vector2i] = [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector
 const HEIGHT_STEP := 0.5
 const BASE_HEIGHT := 0.5
 
+## Map characters. < > ^ v are ramps; the arrow points UP the slope (toward the higher side).
 const TERRAIN_PATHS := {
 	".": "res://data/terrain/plains.tres",
 	"f": "res://data/terrain/forest.tres",
 	"m": "res://data/terrain/mountain.tres",
 	"~": "res://data/terrain/water.tres",
+	"<": "res://data/terrain/ramp.tres",
+	">": "res://data/terrain/ramp.tres",
+	"^": "res://data/terrain/ramp.tres",
+	"v": "res://data/terrain/ramp.tres",
+}
+const RAMP_DIRS := {
+	"<": Vector2i(-1, 0),
+	">": Vector2i(1, 0),
+	"^": Vector2i(0, -1),
+	"v": Vector2i(0, 1),
 }
 
 var size: Vector2i
@@ -22,6 +37,8 @@ var heights: PackedInt32Array = PackedInt32Array()
 var units: Array[BattleUnit] = []
 ## Cells blocked by solid props (trees, rocks...). Vector2i -> true
 var blocked: Dictionary = {}
+## Ramp cells. Vector2i -> Vector2i (grid direction that leads UP the slope)
+var ramp_dir: Dictionary = {}
 
 
 func _init(p_size: Vector2i) -> void:
@@ -39,8 +56,11 @@ static func from_map(map: BattleMapData) -> BattleGrid:
 	for y in rows.size():
 		for x in rows[y].length():
 			var c := Vector2i(x, y)
-			g.set_terrain(c, lookup[rows[y][x]])
+			var ch := rows[y][x]
+			g.set_terrain(c, lookup[ch])
 			g.set_height(c, int(map.height_rows[y][x]))
+			if RAMP_DIRS.has(ch):
+				g.ramp_dir[c] = RAMP_DIRS[ch]
 	return g
 
 
@@ -68,18 +88,45 @@ func set_height(c: Vector2i, h: int) -> void:
 	heights[c.y * size.x + c.x] = h
 
 
-## Y coordinate (world space) of the walkable surface of a tile.
+func is_ramp(c: Vector2i) -> bool:
+	return ramp_dir.has(c)
+
+
+# ---------------------------------------------------------------- geometry
+
+## Top of the solid column under a tile (the low end of a ramp).
+func base_y(c: Vector2i) -> float:
+	return BASE_HEIGHT + get_height(c) * HEIGHT_STEP
+
+
+## Where a unit's feet go: the middle of the walkable surface.
 func surface_y(c: Vector2i) -> float:
-	var y := BASE_HEIGHT + get_height(c) * HEIGHT_STEP
+	var y := base_y(c)
+	if is_ramp(c):
+		y += HEIGHT_STEP * 0.5
 	if not get_terrain(c).passable:
 		y -= 0.2  # water sits a little lower than land
 	return y
+
+
+## Highest point of the tile (used for mouse picking).
+func top_y(c: Vector2i) -> float:
+	return base_y(c) + (HEIGHT_STEP if is_ramp(c) else 0.0)
+
+
+func surface_normal(c: Vector2i) -> Vector3:
+	if not is_ramp(c):
+		return Vector3.UP
+	var u: Vector2i = ramp_dir[c]
+	return Vector3(-HEIGHT_STEP * u.x, 1.0, -HEIGHT_STEP * u.y).normalized()
 
 
 ## World position of the middle of a tile's surface. Grid (x, y) -> world (x, z).
 func cell_to_world(c: Vector2i) -> Vector3:
 	return Vector3(c.x + 0.5, surface_y(c), c.y + 0.5)
 
+
+# ---------------------------------------------------------------- units
 
 func unit_at(c: Vector2i) -> BattleUnit:
 	for u in units:
@@ -100,13 +147,37 @@ func count_team(team: BattleUnit.Team) -> int:
 	return n
 
 
-## Can `unit` walk from one tile onto the adjacent tile (ignoring other units)?
-func can_step(from: Vector2i, to: Vector2i, unit: BattleUnit) -> bool:
-	if not in_bounds(to) or blocked.has(to):
+# ---------------------------------------------------------------- movement
+
+## Can anyone walk from `from` onto the ADJACENT tile `to`? (Terrain only; units are ignored.)
+## Equal heights always connect. Different heights connect only through a ramp, along the
+## ramp's axis, and only if the ramp's high end really is one level up.
+func can_step(from: Vector2i, to: Vector2i) -> bool:
+	if not in_bounds(from) or not in_bounds(to) or blocked.has(to) or not get_terrain(to).passable:
 		return false
-	if not get_terrain(to).passable:
-		return false
-	return absi(get_height(to) - get_height(from)) <= unit.data.jump
+	var d := to - from
+	var dh := get_height(to) - get_height(from)
+	var on_ramp := is_ramp(from)
+	var onto_ramp := is_ramp(to)
+	if not on_ramp and not onto_ramp:
+		return dh == 0
+	if on_ramp:
+		var u: Vector2i = ramp_dir[from]
+		if d == u and dh != 1:
+			return false
+		elif d == -u and dh != 0:
+			return false
+		elif d != u and d != -u:
+			return false
+	if onto_ramp:
+		var u2: Vector2i = ramp_dir[to]
+		if d == u2 and dh != 0:        # walking up the slope from its low side
+			return false
+		elif d == -u2 and dh != -1:    # walking down the slope from its high side
+			return false
+		elif d != u2 and d != -u2:
+			return false
+	return true
 
 
 ## Dijkstra over movement cost. Returns {"costs": {cell: cost}, "prev": {cell: cell}}.
@@ -122,7 +193,7 @@ func _search(unit: BattleUnit) -> Dictionary:
 		var current: Vector2i = frontier.pop_at(best_i)
 		for d in DIRS:
 			var n: Vector2i = current + d
-			if not can_step(current, n, unit):
+			if not can_step(current, n):
 				continue
 			var blocker := unit_at(n)
 			if blocker != null and blocker.team != unit.team:
@@ -161,6 +232,30 @@ func path_to(unit: BattleUnit, dest: Vector2i) -> Array[Vector2i]:
 	return path
 
 
+## Steps needed to walk from every cell to the nearest of `goals`, following the real
+## terrain rules (ramps, water, props) but ignoring units. Used by the enemy AI.
+func distance_map(goals: Array[Vector2i]) -> Dictionary:
+	var dist: Dictionary = {}
+	var queue: Array[Vector2i] = []
+	for g in goals:
+		dist[g] = 0
+		queue.append(g)
+	var head := 0
+	while head < queue.size():
+		var c: Vector2i = queue[head]
+		head += 1
+		for d in DIRS:
+			var n: Vector2i = c + d
+			if dist.has(n):
+				continue
+			if can_step(n, c):  # n -> c must be a legal step
+				dist[n] = int(dist[c]) + 1
+				queue.append(n)
+	return dist
+
+
+# ---------------------------------------------------------------- attack range
+
 func cells_in_range(origin: Vector2i, min_r: int, max_r: int) -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
 	for dx in range(-max_r, max_r + 1):
@@ -174,39 +269,13 @@ func cells_in_range(origin: Vector2i, min_r: int, max_r: int) -> Array[Vector2i]
 	return result
 
 
-## Enemies the unit could attack if it were standing on `from_cell`.
-func targets_from(from_cell: Vector2i, unit: BattleUnit) -> Array[BattleUnit]:
+## Enemies `unit` could hit with `weapon` if it were standing on `from_cell`.
+func targets_for(from_cell: Vector2i, unit: BattleUnit, weapon: WeaponData) -> Array[BattleUnit]:
 	var result: Array[BattleUnit] = []
-	for c in cells_in_range(from_cell, unit.data.min_range, unit.data.max_range):
+	if weapon == null:
+		return result
+	for c in cells_in_range(from_cell, weapon.min_range, weapon.max_range):
 		var other := unit_at(c)
 		if other != null and other.team != unit.team:
 			result.append(other)
 	return result
-
-
-## Damage = attack - (defense + terrain bonus) + high-ground modifier (+/-1 per level, max +/-2).
-func calc_damage(attacker: BattleUnit, defender: BattleUnit) -> int:
-	var armor := defender.data.defense + get_terrain(defender.cell).defense_bonus
-	var high_ground := clampi(get_height(attacker.cell) - get_height(defender.cell), -2, 2)
-	return maxi(0, attacker.data.attack - armor + high_ground)
-
-
-func can_counter(attacker: BattleUnit, defender: BattleUnit) -> bool:
-	var dist := manhattan(attacker.cell, defender.cell)
-	return dist >= defender.data.min_range and dist <= defender.data.max_range
-
-
-## Attacker hits; if the defender survives and can reach the attacker, it counterattacks.
-func resolve_attack(attacker: BattleUnit, defender: BattleUnit) -> String:
-	var dmg := calc_damage(attacker, defender)
-	defender.hp = maxi(0, defender.hp - dmg)
-	var msg := "%s hits %s for %d." % [attacker.data.display_name, defender.data.display_name, dmg]
-	if not defender.is_alive():
-		return msg + " %s is defeated!" % defender.data.display_name
-	if can_counter(attacker, defender):
-		var counter := calc_damage(defender, attacker)
-		attacker.hp = maxi(0, attacker.hp - counter)
-		msg += " Counter: %d." % counter
-		if not attacker.is_alive():
-			msg += " %s is defeated!" % attacker.data.display_name
-	return msg

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/weapon_data.gd" id="1_w"]
+
+[resource]
+script = ExtResource("1_w")
+display_name = "Hunting Bow"
+description = "A light bow with a better crit chance."
+max_uses = 40
+weapon_type = "Bow"
+might = 5
+hit = 85
+crit = 5
+weight = 5
+min_range = 2
+max_range = 2

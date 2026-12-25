@@ -22,7 +22,8 @@ func setup(p_unit: BattleUnit, team_color: Color) -> void:
 	var data := unit.data
 	var tex: Texture2D = data.sprite
 	if tex == null:
-		tex = PixelArt.unit_texture(team_color, data.accent_color, data.max_range > 1)
+		var weapon := unit.equipped_weapon_data()
+		tex = PixelArt.unit_texture(team_color, data.accent_color, weapon != null and weapon.max_range > 1)
 	var height := tex.get_height() * PIXEL
 
 	# Team-colored ring on the ground.
@@ -68,8 +69,11 @@ func setup(p_unit: BattleUnit, team_color: Color) -> void:
 	add_child(hp_sprite)
 
 
-func refresh_hp() -> void:
-	_hp_tex.update(PixelArt.hp_bar_image(float(unit.hp) / float(unit.data.max_hp)))
+## Redraw the HP bar. Pass `hp` to show a specific value (used to step the bar down
+## one strike at a time); otherwise the unit's current HP is shown.
+func refresh_hp(hp: int = -1) -> void:
+	var shown := unit.hp if hp < 0 else hp
+	_hp_tex.update(PixelArt.hp_bar_image(float(shown) / float(unit.data.max_hp)))
 
 
 func set_dimmed(on: bool) -> void:

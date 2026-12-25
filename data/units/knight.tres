@@ -1,15 +1,19 @@
-[gd_resource type="Resource" script_class="UnitData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="UnitData" load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/battle/unit_data.gd" id="1_unit"]
+[ext_resource type="Script" path="res://scripts/battle/item_data.gd" id="2_item"]
+[ext_resource type="Resource" path="res://data/items/steel_sword.tres" id="3_steel_sword"]
+[ext_resource type="Resource" path="res://data/items/potion.tres" id="4_potion"]
 
 [resource]
 script = ExtResource("1_unit")
 display_name = "Knight"
-max_hp = 24
-attack = 8
-defense = 4
+max_hp = 28
+strength = 9
+skill = 6
+speed = 4
+luck = 3
+defense = 8
 move = 3
-jump = 1
-min_range = 1
-max_range = 1
-accent_color = Color(0.78, 0.80, 0.88, 1)
+starting_items = Array[ExtResource("2_item")]([ExtResource("3_steel_sword"), ExtResource("4_potion")])
+accent_color = Color(0.78, 0.8, 0.88, 1)

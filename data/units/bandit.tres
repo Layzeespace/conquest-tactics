@@ -1,15 +1,18 @@
-[gd_resource type="Resource" script_class="UnitData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="UnitData" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/battle/unit_data.gd" id="1_unit"]
+[ext_resource type="Script" path="res://scripts/battle/item_data.gd" id="2_item"]
+[ext_resource type="Resource" path="res://data/items/iron_axe.tres" id="3_iron_axe"]
 
 [resource]
 script = ExtResource("1_unit")
 display_name = "Bandit"
-max_hp = 20
-attack = 7
-defense = 1
+max_hp = 22
+strength = 8
+skill = 3
+speed = 4
+luck = 1
+defense = 2
 move = 4
-jump = 1
-min_range = 1
-max_range = 1
+starting_items = Array[ExtResource("2_item")]([ExtResource("3_iron_axe")])
 accent_color = Color(0.25, 0.22, 0.22, 1)
