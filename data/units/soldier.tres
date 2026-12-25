@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="UnitData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/unit_data.gd" id="1_unit"]
+
+[resource]
+script = ExtResource("1_unit")
+display_name = "Soldier"
+max_hp = 22
+attack = 7
+defense = 2
+move = 4
+min_range = 1
+max_range = 1

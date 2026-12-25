@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="UnitData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/unit_data.gd" id="1_unit"]
+
+[resource]
+script = ExtResource("1_unit")
+display_name = "Archer"
+max_hp = 18
+attack = 7
+defense = 1
+move = 4
+min_range = 2
+max_range = 2
